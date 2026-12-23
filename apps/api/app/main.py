@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="Resume & Interview Coach API")
+from app.modules.resumes.router import router as resumes_router
 
+app = FastAPI(title="Resume & Interview Coach API")
+app.include_router(resumes_router)
 
 @app.get("/health")
 def health():

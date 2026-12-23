@@ -1,0 +1,22 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Local uploads (resumes and audio are personal data)
+uploads/
+
+# Editor / OS
+.vscode/
+.DS_Store
+Thumbs.db

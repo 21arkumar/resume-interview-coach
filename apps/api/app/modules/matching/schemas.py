@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field
 
 class MatchCreate(BaseModel):
     resumeId: UUID
-    jobDescription: str = Field(min_length=50, max_length=20000)
+    jobDescription: str = Field(min_length=50, max_length=8000)
 
 
 class BulletRewrite(BaseModel):

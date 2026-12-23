@@ -15,7 +15,7 @@
 - Web: React, Vite, TypeScript, Tailwind CSS
 - API: Python, FastAPI, Pydantic
 - Database: PostgreSQL. Raw files on local disk in development.
-- LLM: Ollama (qwen3:8b) behind an OpenAI-compatible provider adapter.
+- LLM: Ollama (qwen3:8b) behind a provider adapter.
 - Speech-to-text: local `faster-whisper` behind `providers/stt.py`.
 - Model names live in `.env`.
 

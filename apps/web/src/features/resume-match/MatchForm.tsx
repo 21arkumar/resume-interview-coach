@@ -15,22 +15,29 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return res.json()
 }
 
+async function uploadResume(file: File): Promise<Schemas['ResumeCreated']> {
+  const form = new FormData()
+  form.append('file', file)
+  const res = await fetch(`${API_URL}/api/resumes/upload`, { method: 'POST', body: form })
+  if (!res.ok) throw new Error((await res.json()).detail)
+  return res.json()
+}
+
 export default function MatchForm() {
   const [resume, setResume] = useState('')
   const [job, setJob] = useState('')
   const [report, setReport] = useState<Schemas['MatchReport'] | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [file, setFile] = useState<File | null>(null)
 
   async function handleMatch() {
     setError('')
     setReport(null)
     setLoading(true)
     try {
-      const { resumeId } = await postJson<Schemas['ResumeCreated']>(
-        '/api/resumes',
-        { text: resume },
-      )
+      const { resumeId } = file ? await uploadResume(file) : await postJson<Schemas['ResumeCreated']>('/api/resumes', { text: resume })
+
       const match = await postJson<Schemas['MatchCreated']>('/api/matches', {
         resumeId,
         jobDescription: job,
@@ -47,6 +54,7 @@ export default function MatchForm() {
 
   return (
     <section>
+      <input type="file" accept="application/pdf" className="mt-4 block" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
       <textarea className={box} placeholder="Paste resume (min 50 characters)"
         value={resume} onChange={(e) => setResume(e.target.value)} />
       <textarea className={box} placeholder="Paste job description (min 50 characters)"

@@ -8,6 +8,9 @@ from app.db.models import Match, Resume
 from app.db.session import get_db
 from app.modules.matching.schemas import MatchCreate, MatchCreated, MatchReport
 
+from app.modules.matching.service import appears_in, extract_skills
+from app.providers.llm import LLMError
+
 router = APIRouter(prefix="/api/matches", tags=["matches"])
 
 
@@ -21,7 +24,16 @@ def create_match(
     if resume is None or resume.user_id != user_id:
         raise HTTPException(status_code=404, detail="Resume not found")
 
-    matched, missing = ["Python"], ["Docker"]  # mock data
+    try:
+        skills = extract_skills(body.jobDescription)
+    except LLMError:
+        raise HTTPException(status_code=502, detail="The model is unavailable")
+    if not skills:
+        raise HTTPException(status_code=422, detail="No skills found in the job description")
+
+    matched = [s for s in skills if appears_in(s, resume.text)]
+    missing = [s for s in skills if s not in matched]
+
     report = MatchReport(
         coverageScore=len(matched) / (len(matched) + len(missing)),
         matchedSkills=matched,

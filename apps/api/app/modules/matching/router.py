@@ -11,6 +11,8 @@ from app.modules.matching.schemas import MatchCreate, MatchCreated, MatchReport
 from app.modules.matching.service import is_in_resume, extract_skills
 from app.providers.llm import LLMError
 
+import suggest_rewrites
+
 router = APIRouter(prefix="/api/matches", tags=["matches"])
 
 
@@ -34,11 +36,16 @@ def create_match(
     matched = [s for s in skills if is_in_resume(s, resume.text)]
     missing = [s for s in skills if s not in matched]
 
+    try:
+        rewrites = suggest_rewrites(resume.text, body.jobDescription, missing)
+    except LLMError:
+        rewrites = []  # still return the skill match
+
     report = MatchReport(
         coverageScore=len(matched) / (len(matched) + len(missing)),
         matchedSkills=matched,
         missingKeywords=missing,
-        bulletRewrites=[],
+        bulletRewrites=rewrites,
     )
     match = Match(
         user_id=user_id,

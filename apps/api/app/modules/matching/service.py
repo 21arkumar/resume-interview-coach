@@ -1,8 +1,8 @@
 import re
 
 from pydantic import BaseModel
-
 from app.providers.llm import generate
+from app.modules.matching.schemas import BulletRewrite
 
 ALIAS_GROUPS = [
     {"postgresql", "postgres"},
@@ -13,6 +13,15 @@ ALIAS_GROUPS = [
 
 class JobSkills(BaseModel):
     skills: list[str]
+
+
+class Suggestion(BaseModel):
+    lineIds: list[int]
+    rewrite: str
+
+
+class Suggestions(BaseModel):
+    rewrites: list[Suggestion]
 
 
 def extract_skills(job_description: str) -> list[str]:
@@ -30,6 +39,31 @@ def appears_in(skill: str, text: str) -> bool:
     pattern = rf"(?<!\w){re.escape(skill)}(?!\w)"  # so "Java" doesn't match "JavaScript"
     return re.search(pattern, text, re.IGNORECASE) is not None
 
+
 def is_in_resume(skill: str, resume_text: str) -> bool:
     names = next((g for g in ALIAS_GROUPS if skill.lower() in g), {skill})
     return any(appears_in(name, resume_text) for name in names)
+
+
+def ground(s: Suggestion, lines: list[str], missing: list[str]) -> BulletRewrite | None:
+    if not s.lineIds or not all(1 <= i <= len(lines) for i in s.lineIds):
+        return None  # cites a line that doesn't exist
+    original = " ".join(lines[i - 1] for i in s.lineIds)
+    if set(re.findall(r"\d+", s.rewrite)) - set(re.findall(r"\d+", original)):
+        return None  # invented a number
+    if any(is_in_resume(m, s.rewrite) for m in missing):
+        return None  # claims a skill you don't have
+    return BulletRewrite(lineIds=s.lineIds, original=original, rewrite=s.rewrite)
+
+
+def suggest_rewrites(resume: str, job: str, missing: list[str]) -> list[BulletRewrite]:
+    lines = [line.strip() for line in resume.splitlines() if line.strip()]
+    numbered = "\n".join(f"{i}: {line}" for i, line in enumerate(lines, 1))
+    result = generate(
+        "Rewrite up to 3 resume bullet points to suit the job. Cite the line numbers used. "
+        "Never add skills, numbers or achievements that are not in those lines.",
+        f"Resume:\n{numbered}\n\nJob:\n{job}",
+        Suggestions,
+    )
+    checked = [ground(s, lines, missing) for s in result.rewrites]
+    return [r for r in checked if r]

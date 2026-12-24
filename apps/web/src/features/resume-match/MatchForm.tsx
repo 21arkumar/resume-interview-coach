@@ -76,6 +76,8 @@ export default function MatchForm() {
             <div key={i} className="mt-4 rounded border p-3">
               <p className="text-gray-500">{b.original}</p>
               <p className="mt-2">{b.rewrite}</p>
+              <p className="mt-2 text-sm text-gray-500">Why: {b.reason}</p>
+              <p className="mt-1 text-sm font-medium">Ask yourself: {b.question}</p>
             </div>
           ))}
         </div>

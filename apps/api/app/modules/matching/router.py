@@ -11,7 +11,7 @@ from app.modules.matching.schemas import MatchCreate, MatchCreated, MatchReport
 from app.modules.matching.service import is_in_resume, extract_skills
 from app.providers.llm import LLMError
 
-import suggest_rewrites
+from app.modules.matching.service import suggest_rewrites
 
 router = APIRouter(prefix="/api/matches", tags=["matches"])
 

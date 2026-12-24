@@ -9,10 +9,10 @@ def test_java_is_not_javascript():
 
 
 def test_rejects_unknown_line():
-    s = Suggestion(lineIds=[9], rewrite="Built APIs")
+    s = Suggestion(lineIds=[9], rewrite="Built APIs", reason="", question="")
     assert ground(s, ["Built APIs"], []) is None
 
 
 def test_rejects_invented_number():
-    s = Suggestion(lineIds=[1], rewrite="Built 20 APIs")
+    s = Suggestion(lineIds=[1], rewrite="Built 20 APIs", reason="", question="")
     assert ground(s, ["Built APIs"], []) is None

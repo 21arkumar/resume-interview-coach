@@ -18,6 +18,8 @@ class JobSkills(BaseModel):
 class Suggestion(BaseModel):
     lineIds: list[int]
     rewrite: str
+    reason: str
+    question: str
 
 
 class Suggestions(BaseModel):
@@ -53,15 +55,22 @@ def ground(s: Suggestion, lines: list[str], missing: list[str]) -> BulletRewrite
         return None  # invented a number
     if any(is_in_resume(m, s.rewrite) for m in missing):
         return None  # claims a skill you don't have
-    return BulletRewrite(lineIds=s.lineIds, original=original, rewrite=s.rewrite)
+    if s.rewrite.strip().lower() == original.lower():
+        return None  # nothing changed
+    
+    return BulletRewrite(lineIds=s.lineIds, original=original, rewrite=s.rewrite, reason=s.reason, question=s.question)
 
 
 def suggest_rewrites(resume: str, job: str, missing: list[str]) -> list[BulletRewrite]:
     lines = [line.strip() for line in resume.splitlines() if line.strip()]
     numbered = "\n".join(f"{i}: {line}" for i, line in enumerate(lines, 1))
     result = generate(
-        "Rewrite up to 3 resume bullet points to suit the job. Cite the line numbers used. "
-        "Never add skills, numbers or achievements that are not in those lines.",
+        "Improve up to 3 weak resume bullet points for this job. Cite the line numbers used. "
+        "Lead with what the candidate did and keep the same level of responsibility: "
+        "'helped' must not become 'led'. No buzzwords. Skip lines that are already strong. "
+        "Never add skills, numbers or achievements that are not in the cited lines. "
+        "For each, give a one-sentence reason for the change, and ask one question "
+        "about a missing detail such as the result, scale or your own role.",
         f"Resume:\n{numbered}\n\nJob:\n{job}",
         Suggestions,
     )

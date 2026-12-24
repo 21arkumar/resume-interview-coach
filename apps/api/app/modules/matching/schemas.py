@@ -12,6 +12,8 @@ class BulletRewrite(BaseModel):
     lineIds: list[int]
     original: str
     rewrite: str
+    reason: str = ""
+    question: str = ""
 
 
 class MatchReport(BaseModel):

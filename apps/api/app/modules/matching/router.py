@@ -8,7 +8,7 @@ from app.db.models import Match, Resume
 from app.db.session import get_db
 from app.modules.matching.schemas import MatchCreate, MatchCreated, MatchReport
 
-from app.modules.matching.service import appears_in, extract_skills
+from app.modules.matching.service import is_in_resume, extract_skills
 from app.providers.llm import LLMError
 
 router = APIRouter(prefix="/api/matches", tags=["matches"])
@@ -31,7 +31,7 @@ def create_match(
     if not skills:
         raise HTTPException(status_code=422, detail="No skills found in the job description")
 
-    matched = [s for s in skills if appears_in(s, resume.text)]
+    matched = [s for s in skills if is_in_resume(s, resume.text)]
     missing = [s for s in skills if s not in matched]
 
     report = MatchReport(

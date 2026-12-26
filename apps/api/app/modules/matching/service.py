@@ -4,6 +4,7 @@ from pydantic import BaseModel
 from app.providers.llm import generate
 from app.modules.matching.schemas import BulletRewrite
 
+
 ALIAS_GROUPS = [
     {"postgresql", "postgres"},
     {"kubernetes", "k8s"},
@@ -17,6 +18,8 @@ class JobSkills(BaseModel):
 
 class Suggestion(BaseModel):
     lineIds: list[int]
+    problem: str      # what is wrong, or "none"
+    isWeak: bool      # decided before writing any rewrite
     rewrite: str
     reason: str
     question: str
@@ -24,6 +27,17 @@ class Suggestion(BaseModel):
 
 class Suggestions(BaseModel):
     rewrites: list[Suggestion]
+
+
+class Review(BaseModel):
+    lineIds: list[int]
+    problem: str
+    isWeak: bool
+    question: str
+
+
+class Reviews(BaseModel):
+    reviews: list[Review]
 
 
 def extract_skills(job_description: str) -> list[str]:
@@ -62,17 +76,32 @@ def ground(s: Suggestion, lines: list[str], missing: list[str]) -> BulletRewrite
 
 
 def suggest_rewrites(resume: str, job: str, missing: list[str]) -> list[BulletRewrite]:
-    lines = [line.strip() for line in resume.splitlines() if line.strip()]
+    lines = merge_wrapped([l.strip() for l in resume.splitlines() if l.strip()])
     numbered = "\n".join(f"{i}: {line}" for i, line in enumerate(lines, 1))
     result = generate(
-        "Improve up to 3 weak resume bullet points for this job. Cite the line numbers used. "
-        "Lead with what the candidate did and keep the same level of responsibility: "
-        "'helped' must not become 'led'. No buzzwords. Skip lines that are already strong. "
-        "Never add skills, numbers or achievements that are not in the cited lines. "
-        "For each, give a one-sentence reason for the change, and ask one question "
-        "about a missing detail such as the result, scale or your own role.",
+        "Review each experience and project bullet. It is weak only if it is vague "
+        "about what the candidate did. For each, state the problem and set isWeak. "
+        "If weak, ask one open question to learn the facts. Do not assume any "
+        "technology or result.",
         f"Resume:\n{numbered}\n\nJob:\n{job}",
-        Suggestions,
+        Reviews,
     )
-    checked = [ground(s, lines, missing) for s in result.rewrites]
-    return [r for r in checked if r]
+    return [
+        BulletRewrite(lineIds=r.lineIds, original=" ".join(lines[i - 1] for i in r.lineIds),
+                      rewrite="", reason=r.problem, question=r.question)
+        for r in result.reviews
+        if r.isWeak and r.lineIds and all(1 <= i <= len(lines) for i in r.lineIds)
+        ][:3]
+
+
+def merge_wrapped(lines: list[str]) -> list[str]:
+    merged: list[str] = []
+    for line in lines:
+        prev = merged[-1] if merged else ""
+        unfinished = prev and not prev.endswith((".", "!", "?", ":"))
+        continues = line[0].islower() or prev.endswith((",", " and", " with", " for", " to", " of"))
+        if unfinished and continues:
+            merged[-1] = f"{prev} {line}"
+        else:
+            merged.append(line)
+    return merged

@@ -72,11 +72,12 @@ export default function MatchForm() {
           <p className="font-bold">Coverage: {Math.round(report.coverageScore * 100)}%</p>
           <p>Matched: {report.matchedSkills.join(', ')}</p>
           <p>Missing: {report.missingKeywords.join(', ')}</p>
+          {report.bulletRewrites.length === 0 && <p className="mt-4">No weak bullets found.</p>}
           {report.bulletRewrites.map((b, i) => (
             <div key={i} className="mt-4 rounded border p-3">
               <p className="text-gray-500">{b.original}</p>
-              <p className="mt-2">{b.rewrite}</p>
-              <p className="mt-2 text-sm text-gray-500">Why: {b.reason}</p>
+              <p className="mt-2">{b.rewrite && <p className="mt-2">{b.rewrite}</p>}</p>
+              <p className="mt-2 text-sm text-gray-500">Problem: {b.reason}</p>
               <p className="mt-1 text-sm font-medium">Ask yourself: {b.question}</p>
             </div>
           ))}
